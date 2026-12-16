@@ -6,7 +6,23 @@
 const SHEET_NAME = 'ทะเบียนรถ';
 const HEADERS = ['เวลาที่กรอก', 'ชื่อ-นามสกุล', 'ชื่อเล่น', 'สาขา/แผนก', 'เบอร์โทร', 'ประเภทรถ', 'เลขทะเบียน', 'จังหวัด', 'ยี่ห้อ/สี', 'หมายเหตุ'];
 
-function doGet() {
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** สำหรับหน้าเว็บที่อยู่บน Vercel: ส่งข้อมูลเข้ามาแบบ POST */
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    return json_(submitForm(data));
+  } catch (err) {
+    return json_({ error: err.message });
+  }
+}
+
+function doGet(e) {
+  // ?action=list → ส่งรายชื่อเป็น JSON (ให้หน้า Vercel ใช้)
+  if (e && e.parameter && e.parameter.action === 'list') return json_(getEntries());
   return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('แจ้งทะเบียนรถ | บ้านข้างวัด')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')

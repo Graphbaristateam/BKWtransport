@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
@@ -89,6 +88,7 @@
 </datalist>
 
 <script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbxG2Z6_0VaAZFGvBlA0pl68Tcc2fPkyR2w_GgtmUbH4mnAQB5UubQmtvm-17o7xFHREDw/exec';
 let vid = 0, entries = [];
 const $ = s => document.querySelector(s);
 
@@ -132,16 +132,17 @@ $('#f').onsubmit = e => {
   if (!vehicles.some(v => v.plate)) return showMsg('กรุณากรอกเลขทะเบียนอย่างน้อย 1 คัน', false);
   const data = { name: fd.get('name'), nick: fd.get('nick'), phone: fd.get('phone'), dept: fd.get('dept'), note: fd.get('note'), vehicles };
   $('#submit').disabled = true; $('#submit').textContent = 'กำลังบันทึก...';
-  google.script.run
-    .withSuccessHandler(r => {
+  fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) })
+    .then(res => res.json())
+    .then(r => {
+      if (r.error) throw new Error(r.error);
       let t = r.saved ? `✅ บันทึกแล้ว ${r.saved} คัน ขอบคุณครับ` : '';
       if (r.duplicates.length) t += (t ? '<br>' : '') + `⚠️ ทะเบียนนี้มีในระบบแล้ว: ${r.duplicates.join(', ')}`;
       showMsg(t, r.saved > 0);
       if (r.saved) { e.target.reset(); $('#vehicles').innerHTML = ''; addVehicle(); }
       done(); load();
     })
-    .withFailureHandler(err => { showMsg('❌ ' + err.message, false); done(); })
-    .submitForm(data);
+    .catch(err => { showMsg('❌ ' + err.message, false); done(); });
 };
 function done() { $('#submit').disabled = false; $('#submit').textContent = 'ส่งข้อมูล'; }
 
@@ -155,7 +156,10 @@ function render() {
   $('#list').innerHTML = rows.length ? rows.map(e => `<li><span class="p">${esc(e.plate)} ${esc(e.province)}</span> (${esc(e.type)})<br><span class="s">${esc(e.name)}${e.nick ? ' · ' + esc(e.nick) : ''}${e.dept ? ' · ' + esc(e.dept) : ''}</span></li>`).join('')
     : '<li class="s">ยังไม่มีรายการ</li>';
 }
-function load() { google.script.run.withSuccessHandler(r => { entries = r; render(); }).getEntries(); }
+function load() {
+  fetch(API_URL + '?action=list').then(r => r.json()).then(r => { entries = r; render(); })
+    .catch(() => { $('#list').innerHTML = '<li class="s">โหลดรายชื่อไม่สำเร็จ</li>'; });
+}
 $('#q').oninput = render;
 
 addVehicle();
